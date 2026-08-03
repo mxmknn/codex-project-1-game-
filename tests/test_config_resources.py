@@ -47,7 +47,7 @@ def test_schema_and_fixture_manifest_digests() -> None:
     validate_schema_resources()
     result = validate_fixture_manifest()
     assert result.fixture_count == 84
-    assert result.manifest_digest == "f58edb1797a62853bab948d58a159d79a3272f4cc7dc8247d60af1f71fbd43f0"
+    assert result.manifest_digest == "11541143207f93a3b8ee97d9d04f3a70b39fa425a929a3af7b5b6c2135f29536"
 
 
 def test_canonical_loader_rejects_normalization_and_duplicates() -> None:

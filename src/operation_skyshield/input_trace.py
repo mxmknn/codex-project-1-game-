@@ -11,7 +11,7 @@ from .fixed import I64_MAX, require_int
 from .model import CommandKind, TickCommand
 
 
-DEFAULT_MAXIMUM_BYTES = 64 * 1024 * 1024
+TRACE_MAX_BYTES = 67_108_864
 TRACE_ID = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
 
 
@@ -75,7 +75,7 @@ def _parse_line(line: bytes, index: int) -> OrderedDict[str, object]:
     return value
 
 
-def parse_trace_bytes(raw: bytes, *, ticks: int, maximum_bytes: int = DEFAULT_MAXIMUM_BYTES) -> ParsedTrace:
+def parse_trace_bytes(raw: bytes, *, ticks: int, maximum_bytes: int = TRACE_MAX_BYTES) -> ParsedTrace:
     require_int(ticks, "ticks", minimum=0, maximum=72_000_000)
     require_int(maximum_bytes, "maximum_bytes", minimum=1)
     if len(raw) > maximum_bytes:
@@ -173,7 +173,14 @@ def parse_trace_bytes(raw: bytes, *, ticks: int, maximum_bytes: int = DEFAULT_MA
             held_session = group.session_index
         kinds = tuple(command.kind for command in group.commands)
         if len(kinds) != len(set(kinds)):
-            raise TraceError("TRACE_DUPLICATE_RECORD", group.first_record_index + 1)
+            seen_kinds: set[CommandKind] = set()
+            duplicate_offset = 0
+            for offset, kind in enumerate(kinds):
+                if kind in seen_kinds:
+                    duplicate_offset = offset
+                    break
+                seen_kinds.add(kind)
+            raise TraceError("TRACE_DUPLICATE_RECORD", group.first_record_index + duplicate_offset)
         lifecycle = [kind for kind in kinds if kind in ({CommandKind.ENTER_DOWN} | {CommandKind.ESC_DOWN, CommandKind.CLOSE})]
         if lifecycle:
             if len(kinds) != 1 or group.tick != -1 and lifecycle[0] is CommandKind.ENTER_DOWN or len(lifecycle) != 1:

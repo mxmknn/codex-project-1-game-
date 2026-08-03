@@ -9,9 +9,13 @@ from operation_skyshield.model import (
     AppState,
     BodyState,
     Bomb,
+    Armed,
     CommandKind,
+    Direction,
+    Helicopter,
     InputState,
     Parachutist,
+    Projectile,
     SpawnDeadlines,
     TerminalCause,
     TickCommand,
@@ -81,3 +85,23 @@ def test_bomb_terminal_exit_and_restart_match_frozen_streams() -> None:
     assert encode_events(exited.events) == (FIXTURES / "gameover-exit-bomb-shared.jsonl").read_bytes()
     restarted = advance(terminal.state, (TickCommand(1, -1, 0, CommandKind.ENTER_DOWN),), config)
     assert encode_events(restarted.events) == (FIXTURES / "gameover-restart.jsonl").read_bytes()
+
+
+def test_projectile_cap_denial_consumes_no_rng_and_no_cooldown() -> None:
+    config, state = entered_state()
+    projectiles = tuple(Projectile(seq, VecQ(26_214_400, 19_660_800), VecQ(0, 0), 0) for seq in range(60))
+    state = replace(state, entities=projectiles, next_entity_seq=60)
+    result = advance(state, (TickCommand(0, 0, 0, CommandKind.FIRE_DOWN),), config)
+    assert result.state.rng_state == state.rng_state
+    assert result.state.next_fire_tick == 0
+    assert result.state.denial_counters.projectile_subtype_denied == 1
+    assert not any(event.type == "projectile_spawned" for event in result.events)
+
+
+def test_release_trigger_stores_actual_aircraft_center() -> None:
+    config, state = entered_state()
+    helicopter = Helicopter(0, VecQ(-1, 4_587_520), VecQ(2, 0), 0, Direction.LEFT_TO_RIGHT, 4_587_520, Armed(0))
+    result = advance(replace(state, entities=(helicopter,), next_entity_seq=1), (), config)
+    assert result.state.pending_releases[0].trigger_x_q == 1
+    release = next(event for event in result.events if event.type == "release_triggered")
+    assert dict(release.payload.items)["trigger_pos"] == (1, 4_587_520)

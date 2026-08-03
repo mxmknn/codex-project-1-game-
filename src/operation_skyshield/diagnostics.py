@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 from collections import OrderedDict
 from dataclasses import dataclass
 
@@ -95,8 +96,8 @@ class DiagnosticProjection:
     candidate_identity: CandidateIdentity
 
 
-def _counts(result: HeadlessResult) -> tuple[tuple[str, int], ...]:
-    entities = result.state.entities
+def _counts_from_state(state: object) -> tuple[tuple[str, int], ...]:
+    entities = state.entities
     values = {
         "bomb": sum(isinstance(entity, Bomb) for entity in entities),
         "bomber": sum(isinstance(entity, Bomber) for entity in entities),
@@ -106,6 +107,10 @@ def _counts(result: HeadlessResult) -> tuple[tuple[str, int], ...]:
         "total": len(entities),
     }
     return tuple(sorted(values.items()))
+
+
+def _counts(result: HeadlessResult) -> tuple[tuple[str, int], ...]:
+    return _counts_from_state(result.state)
 
 
 def project_headless(
@@ -145,6 +150,44 @@ def project_headless(
         None, None, None, None, None, None, None, None,
         result.event_count, result.first_event_link, result.last_event_link,
         result.gameplay_digest, identity,
+    )
+
+
+def project_interactive(
+    result: object,
+    *,
+    config: GameConfig,
+    build_digest: str = "0" * 64,
+    build_revision: str = "uncommitted",
+    acceptance_manifest_id: str = "development-unreleased",
+) -> DiagnosticProjection:
+    """Project finalized adapter metrics without introducing a Pygame dependency."""
+
+    state = result.state
+    entered = not (state.tick == -1 and state.rng_state == 0)
+    empty_trace_digest = hashlib.sha256(b"").hexdigest()
+    identity = CandidateIdentity(
+        acceptance_manifest_id, build_digest, config.digest, DIRECTION_DIGEST,
+        SCHEMA_DIGESTS["events-v1.json"], FIXTURE_MANIFEST_DIGEST, ALGORITHM_ID,
+        SCHEMA_DIGESTS["snapshot-v1.json"], empty_trace_digest, SCHEMA_DIGESTS["trace-v1.json"],
+    )
+    denials = tuple(sorted((name, getattr(state.denial_counters, name)) for name in state.denial_counters.__slots__))
+    elapsed = max(1, int(result.raw_elapsed_ns))
+    fps_milli = int(result.rendered_frames) * 1_000_000_000_000 // elapsed
+    return DiagnosticProjection(
+        "interactive", int(config.rng.base_seed), state.session_index,
+        session_seed(int(config.rng.base_seed), state.session_index) if entered else None,
+        ALGORITHM_ID, config.digest, DIRECTION_DIGEST, SCHEMA_DIGESTS["events-v1.json"],
+        build_digest, build_revision, acceptance_manifest_id, state.tick,
+        int(result.playing_calls) * 1_000_000_000, state.difficulty,
+        (("bomber_tick", state.spawn_deadlines.bomber_tick), ("helicopter_tick", state.spawn_deadlines.helicopter_tick)),
+        len(state.pending_releases), state.score, state.left_count, state.right_count,
+        state.terminal_cause.value if state.terminal_cause else None,
+        _counts_from_state(state), result.peak_counts, denials, result.child_release_denied_totals,
+        result.culls, 0, int(result.raw_elapsed_ns), int(result.live_clock.accepted_elapsed_units),
+        int(result.live_clock.clamped_ns), int(result.live_clock.clamp_count), int(result.rendered_frames),
+        fps_milli, fps_milli, fps_milli, int(result.event_count), result.first_event_link,
+        result.last_event_link, result.gameplay_digest, identity,
     )
 
 

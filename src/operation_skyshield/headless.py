@@ -87,6 +87,8 @@ def run_headless(
         address = _address(state)
         commands = None
         if group is not None and (group.session_index, group.tick) == address:
+            if state.app_state is AppState.PLAYING and playing_calls >= ticks:
+                raise HeadlessLifecycleError("LIFECYCLE_UNREACHABLE_COMMAND", group.first_record_index, state.tick)
             commands = group.commands
             cursor += 1
         elif state.app_state is AppState.PLAYING and playing_calls < ticks and _future_is_fillable(state, group):

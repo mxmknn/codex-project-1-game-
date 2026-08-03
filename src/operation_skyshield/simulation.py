@@ -300,7 +300,7 @@ def _advance_playing(state: GameState, commands: tuple[TickCommand, ...], config
             next_entity_seq += 1
             entities.append(projectile)
             emit(1, "projectile_spawned", projectile.seq, None, {"pos": [origin.x_q, origin.y_q], "session_index": state.session_index, "vel": [velocity.x_q, velocity.y_q]})
-        next_fire_tick = tick + _integer(config.projectile.cooldown_ticks)
+            next_fire_tick = tick + _integer(config.projectile.cooldown_ticks)
 
     # Phase 2 — committed difficulty and ages.
     difficulty = min(_integer(config.difficulty.max_level), tick // _integer(config.difficulty.ticks_per_level))
@@ -368,7 +368,10 @@ def _advance_playing(state: GameState, commands: tuple[TickCommand, ...], config
             emit(3, "child_release_denied", None, None, {"attempt_tick": tick, "child_type": item.child_kind.value.lower(), "parent_seq": item.parent_seq, "reason": reason.value.lower(), "session_index": state.session_index})
             outcome = reason
         else:
-            velocity = VecQ(0, _integer(config.spawn.body_free_fall_q_per_tick)) if child_type is Parachutist else VecQ(0, 0)
+            if child_type is Parachutist:
+                velocity = VecQ(item.child_vel_x_q, _integer(config.spawn.body_free_fall_q_per_tick))
+            else:
+                velocity = VecQ(item.child_vel_x_q, 0)
             child = Parachutist(next_entity_seq, VecQ(item.trigger_x_q, item.trigger_y_q), velocity, 0, BodyState.FREE_FALL) if child_type is Parachutist else Bomb(next_entity_seq, VecQ(item.trigger_x_q, item.trigger_y_q), velocity, 0)
             next_entity_seq += 1
             entities.append(child)
@@ -387,16 +390,16 @@ def _advance_playing(state: GameState, commands: tuple[TickCommand, ...], config
             new_vel = VecQ(entity.vel.x_q, entity.vel.y_q + _integer(config.spawn.bomb_accel_q_per_tick2))
         entity = replace(entity, pos=new_pos, vel=new_vel)
         if isinstance(entity, Helicopter) and isinstance(entity.release_status, Armed) and directed_crosses_x(previous_positions[entity.seq].x_q, new_pos.x_q, entity.release_status.trigger_x_q):
-            release = Triggered(ChildKind.PARACHUTIST, entity.release_status.trigger_x_q, new_pos.y_q, tick + 1)
+            release = Triggered(ChildKind.PARACHUTIST, new_pos.x_q, new_pos.y_q, tick + 1)
             entity = replace(entity, release_status=release)
-            pending.append(PendingRelease(entity.seq, ChildKind.PARACHUTIST, release.trigger_x_q, release.trigger_y_q, release.attempt_tick))
+            pending.append(PendingRelease(entity.seq, ChildKind.PARACHUTIST, 0, release.trigger_x_q, release.trigger_y_q, release.attempt_tick))
             emit(4, "release_triggered", entity.seq, None, {"attempt_tick": tick + 1, "child_type": "PARACHUTIST", "session_index": state.session_index, "trigger_pos": [release.trigger_x_q, release.trigger_y_q]})
         elif isinstance(entity, Bomber) and isinstance(entity.release_status, Armed):
             corridor_low, corridor_high = config.spawn.bomber_corridor_x_q
             if segment_intersects_x_corridor(previous_positions[entity.seq].x_q, new_pos.x_q, _integer(corridor_low), _integer(corridor_high)):
                 release = Triggered(ChildKind.BOMB, new_pos.x_q, new_pos.y_q, tick + 1)
                 entity = replace(entity, release_status=release)
-                pending.append(PendingRelease(entity.seq, ChildKind.BOMB, release.trigger_x_q, release.trigger_y_q, release.attempt_tick))
+                pending.append(PendingRelease(entity.seq, ChildKind.BOMB, entity.vel.x_q, release.trigger_x_q, release.trigger_y_q, release.attempt_tick))
                 emit(4, "release_triggered", entity.seq, None, {"attempt_tick": tick + 1, "child_type": "BOMB", "session_index": state.session_index, "trigger_pos": [release.trigger_x_q, release.trigger_y_q]})
         if isinstance(entity, Parachutist) and entity.body_state is BodyState.FREE_FALL and new_pos.y_q >= _integer(config.spawn.canopy_open_y_q):
             old = entity.body_state

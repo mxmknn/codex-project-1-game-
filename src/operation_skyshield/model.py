@@ -140,6 +140,7 @@ ReleaseStatus: TypeAlias = NoOpportunity | Armed | Triggered | Spent
 class PendingRelease:
     parent_seq: int
     child_kind: ChildKind
+    child_vel_x_q: int
     trigger_x_q: int
     trigger_y_q: int
     attempt_tick: int
@@ -148,6 +149,7 @@ class PendingRelease:
         require_int(self.parent_seq, "parent_seq", minimum=0)
         if not isinstance(self.child_kind, ChildKind):
             raise TypeError("child_kind must be ChildKind")
+        require_int(self.child_vel_x_q, "child_vel_x_q", minimum=I64_MIN, maximum=I64_MAX)
         require_int(self.trigger_x_q, "trigger_x_q", minimum=I64_MIN, maximum=I64_MAX)
         require_int(self.trigger_y_q, "trigger_y_q", minimum=I64_MIN, maximum=I64_MAX)
         require_int(self.attempt_tick, "attempt_tick", minimum=0, maximum=I64_MAX)
@@ -410,6 +412,24 @@ class CanonicalSnapshot:
     spawn_deadlines: SpawnDeadlines
     denial_counters: DenialCounters
     terminal_cause: TerminalCause | None
+
+    def __post_init__(self) -> None:
+        # Reuse the public state carrier's complete deep validation.  This also
+        # rejects list aliases that a caller could otherwise mutate through a
+        # frozen snapshot.
+        GameState(
+            app_state=self.app_state, session_index=self.session_index,
+            tick=self.tick, difficulty=self.difficulty, score=self.score,
+            left_count=self.left_count, right_count=self.right_count,
+            cannon_angle_deg=self.cannon_angle_deg,
+            next_fire_tick=self.next_fire_tick,
+            next_entity_seq=self.next_entity_seq, rng_state=self.rng_state,
+            input_state=self.input_state, entities=self.entities,
+            pending_releases=self.pending_releases,
+            spawn_deadlines=self.spawn_deadlines,
+            denial_counters=self.denial_counters,
+            terminal_cause=self.terminal_cause,
+        )
 
     @classmethod
     def from_state(cls, state: GameState) -> "CanonicalSnapshot":

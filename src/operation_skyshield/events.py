@@ -25,6 +25,52 @@ from .model import (
     Triggered,
 )
 
+_EVENT_CONTRACTS: dict[str, tuple[frozenset[int], bool, bool, frozenset[str]]] = {
+    "state_transition": (frozenset({0, 9}), False, False, frozenset({"cause", "from", "session_index", "to"})),
+    "input_changed": (frozenset({1}), False, False, frozenset({"key", "pressed", "session_index"})),
+    "projectile_spawned": (frozenset({1}), True, False, frozenset({"pos", "session_index", "vel"})),
+    "difficulty_changed": (frozenset({2}), False, False, frozenset({"from", "session_index", "to"})),
+    "aircraft_spawned": (frozenset({3}), True, False, frozenset({"direction", "kind", "pos", "session_index", "vel"})),
+    "spawn_denied": (frozenset({1, 3}), False, False, frozenset({"kind", "reason", "retry_tick", "session_index"})),
+    "child_spawned": (frozenset({3}), True, True, frozenset({"kind", "pos", "session_index", "vel"})),
+    "child_release_denied": (frozenset({3}), False, False, frozenset({"attempt_tick", "child_type", "parent_seq", "reason", "session_index"})),
+    "release_triggered": (frozenset({4}), True, False, frozenset({"attempt_tick", "child_type", "session_index", "trigger_pos"})),
+    "body_state_changed": (frozenset({4, 5}), True, False, frozenset({"from", "reason", "session_index", "to"})),
+    "hit_resolved": (frozenset({5}), True, True, frozenset({"score_delta", "session_index", "target_component"})),
+    "score_changed": (frozenset({5}), False, False, frozenset({"delta", "from", "session_index", "to"})),
+    "cannon_hit": (frozenset({6}), True, False, frozenset({"session_index"})),
+    "landing": (frozenset({7}), True, False, frozenset({"from_count", "session_index", "side", "to_count"})),
+    "ground_impact": (frozenset({7}), True, False, frozenset({"kind", "session_index", "state"})),
+    "entity_culled": (frozenset({8}), True, False, frozenset({"kind", "reason", "session_index"})),
+    "terminal_selected": (frozenset({9}), False, False, frozenset({"cause", "left_count", "right_count", "session_index"})),
+}
+_SNAPSHOT_KEYS = frozenset({
+    "app_state", "cannon_angle_deg", "denial_counters", "difficulty", "entities",
+    "input_state", "left_count", "next_entity_seq", "next_fire_tick",
+    "pending_releases", "right_count", "rng_state", "score", "session_index",
+    "spawn_deadlines", "terminal_cause", "tick",
+})
+
+
+def validate_event(event: GameEvent) -> None:
+    payload_keys = frozenset(key for key, _ in event.payload.items)
+    if event.type == "snapshot":
+        if event.phase not in (0, 10) or event.entity_seq is not None or event.target_seq is not None or payload_keys != _SNAPSHOT_KEYS:
+            raise ValueError("snapshot event violates events-v1")
+        return
+    contract = _EVENT_CONTRACTS.get(event.type)
+    if contract is None:
+        raise ValueError("unknown gameplay event type")
+    phases, entity_required, target_required, keys = contract
+    if event.phase not in phases or payload_keys != keys:
+        raise ValueError("gameplay event violates events-v1")
+    if (event.entity_seq is not None) != entity_required:
+        raise ValueError("gameplay event entity_seq nullability mismatch")
+    if event.type == "body_state_changed":
+        target_required = event.phase == 5
+    if (event.target_seq is not None) != target_required:
+        raise ValueError("gameplay event target_seq nullability mismatch")
+
 
 def _plain(value: FrozenValue) -> object:
     if isinstance(value, FrozenObject):
@@ -87,6 +133,7 @@ def _pending(item: PendingRelease) -> OrderedDict[str, object]:
     values = {
         "attempt_tick": item.attempt_tick,
         "child_kind": item.child_kind.value,
+        "child_vel_x_q": item.child_vel_x_q,
         "parent_seq": item.parent_seq,
         "trigger_x_q": item.trigger_x_q,
         "trigger_y_q": item.trigger_y_q,
@@ -141,6 +188,7 @@ def event_object(event: GameEvent) -> OrderedDict[str, object]:
 
 
 def encode_event(event: GameEvent) -> bytes:
+    validate_event(event)
     return (json.dumps(event_object(event), ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
 
 

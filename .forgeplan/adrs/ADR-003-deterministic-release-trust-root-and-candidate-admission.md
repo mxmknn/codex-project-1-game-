@@ -1,0 +1,172 @@
+---
+depth: standard
+id: ADR-003
+kind: adr
+status: draft
+title: Deterministic release trust root and candidate admission
+---
+
+---
+assigned_number: 3
+created: 2026-08-03
+depth: standard / deep / critical
+id: ADR-003
+predicted_number: 3
+problem_ref: null
+slug: adr-deterministic-release-trust-root-and-candidate-admission
+status: Proposed
+title: Deterministic release trust root and candidate admission
+updated: 2026-08-03
+valid_until: 2026-08-03
+---
+
+# ADR-003: Deterministic release trust root and candidate admission
+
+## Progress
+
+```
+Phase 0  ░░░░░░░░░░░░░░░░░░░░░░░░  0/0  (  0%)
+─────────────────────────────────────────────────
+TOTAL                               0/0  (  0%)
+```
+
+---
+
+## Context
+
+Какой был контекст и проблема. Ссылка на RFC/PROB если есть.
+
+## Decision
+
+Что именно решили. Кратко и чётко.
+
+**Selected**: {название выбранного варианта}
+
+**Why Selected**: {обоснование выбора}
+
+## Alternatives Considered
+
+| Option | Verdict | Why |
+|--------|---------|-----|
+| A | Rejected | ... |
+| B | **Chosen** | ... |
+| C | Rejected | ... |
+
+## Consequences
+
+### Positive
+- ...
+
+### Negative (trade-offs)
+- ...
+
+### Risks
+- ...
+
+<!-- Depth: standard+ — обязательно для standard, deep, critical -->
+
+## Invariants
+
+{Что ДОЛЖНО выполняться всегда, независимо от реализации}
+
+- ...
+- ...
+
+## Evidence Requirements
+
+{Что измерить/доказать для подтверждения решения}
+
+- ...
+- ...
+
+## Valid Until
+
+**Дата**: `valid_until` из frontmatter
+
+**Обоснование TTL**: {почему выбран именно такой срок}
+
+**Refresh Triggers** (когда пере-оценить досрочно):
+- ...
+- ...
+
+<!-- Depth: deep+ — обязательно для deep, critical -->
+
+## Pre-conditions (чеклист ДО реализации)
+
+- [ ] ...
+- [ ] ...
+
+## Post-conditions (Definition of Done)
+
+- [ ] ...
+- [ ] ...
+
+## Admissibility
+
+{Что НЕ допускается в рамках этого решения}
+
+- NOT: ...
+- NOT: ...
+
+## Rollback Plan
+
+**Triggers** (когда откатывать):
+- ...
+- ...
+
+**Steps** (шаги отката):
+1. ...
+2. ...
+
+**Blast Radius**: {масштаб влияния отката}
+
+## Weakest Link
+
+{Оценка самого слабого звена выбранного решения — R_eff = min(evidence_scores)}
+
+## Affected Files
+
+| File | Baseline Hash |
+|------|---------------|
+| | |
+
+<!-- /Depth: deep+ -->
+
+## AI Guidance
+
+> Правила для AI-агентов при работе с этим решением.
+
+- Prefer this pattern in all new code
+- Do not introduce alternative approaches without a new RFC
+- When generating code, assume this decision is binding
+- If a task conflicts with this ADR, raise it explicitly
+
+## Implementation Plan
+
+### Phase 0: Foundation
+- [ ] **0.1** ...
+- [ ] **0.2** ...
+
+### Phase 1: Core
+- [ ] **1.1** ...
+- [ ] **1.2** ...
+
+## Implementation Log
+
+<!-- Add wave entries as sprints are completed:
+
+### Wave 1 — 2026-08-03
+| Task | Teammate | Status | Files |
+|------|----------|--------|-------|
+| 0.1 | ... | Done | ... |
+-->
+
+## Related Artifacts
+
+| Artifact | Type | Relation |
+|----------|------|----------|
+| RFC-<id> | RFC | based_on |
+| PROB-<id> | ProblemCard | based_on |
+| SOL-<id> | SolutionPortfolio | based_on |
+| SPEC-<id> | Spec | implements |
+

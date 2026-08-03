@@ -12,3 +12,11 @@
 .forgeplan/anomalies-journal.jsonl
 .forgeplan/.anomalies-journal.jsonl.tmp
 # === end forgeplan section ===
+
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+build/
+dist/
+*.egg-info/

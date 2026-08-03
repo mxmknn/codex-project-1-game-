@@ -16,18 +16,22 @@ from .model import FrozenValue, freeze_value
 MAX_RESOURCE_BYTES = 4 * 1024 * 1024
 CONFIG_SCHEMA_DIGEST = "22e96a738b89c87bf47c1c108a13c7900f48eacfdb1562a5468c6f1696e43c80"
 DIRECTION_DIGEST = "215db132f1ff91312085a5a7c0d8116b43730213e8399a72ad13779d183f95a6"
-FIXTURE_MANIFEST_DIGEST = "f58edb1797a62853bab948d58a159d79a3272f4cc7dc8247d60af1f71fbd43f0"
+FIXTURE_MANIFEST_DIGEST = "11541143207f93a3b8ee97d9d04f3a70b39fa425a929a3af7b5b6c2135f29536"
 SCHEMA_DIGESTS = {
     "config-v1.json": CONFIG_SCHEMA_DIGEST,
-    "events-v1.json": "7343916ba3519313793151eaec6a0cdedb06750d0abe16c4480d8ad20b579169",
+    "events-v1.json": "c88f5d2d6ed387ad21ae22afd4a22c1c932cd749df0eefdfb30d8b8f72f86fb3",
     "fixture-manifest-v1.json": "d30fda3f1aa2630784d175c63b312455c6fa5dbe70f8bdbbf9060e7266a651d3",
-    "snapshot-v1.json": "aacbef7b7c1ddd9c6b1dbe19e1de6dff456f75b93d30eaa55dc33e7d80577049",
+    "snapshot-v1.json": "795848a402ae8044c8a7d75a4c9e74376b41af1081c22f7066e661739b36b273",
     "trace-v1.json": "7e644bfd6984a43d45fbee4c78d47b64e3fcc2f2de517c62a8154171b372e2ac",
 }
 
 
 class ConfigValidationError(ValueError):
     """The supplied JSON is malformed, noncanonical, or schema-invalid."""
+
+    def __init__(self, message: str, *, code: str = "RESOURCE_NONCANONICAL") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 class CandidateResourceError(RuntimeError):
@@ -68,7 +72,7 @@ def parse_canonical_json(raw: bytes, *, maximum_bytes: int = MAX_RESOURCE_BYTES)
         raise TypeError("raw resource must be bytes")
     require_int(maximum_bytes, "maximum_bytes", minimum=1)
     if len(raw) > maximum_bytes:
-        raise ConfigValidationError("resource exceeds size limit")
+        raise ConfigValidationError("resource exceeds size limit", code="RESOURCE_TOO_LARGE")
     if raw.startswith(b"\xef\xbb\xbf") or b"\r" in raw:
         raise ConfigValidationError("BOM and CR are forbidden")
     if not raw.endswith(b"\n") or raw.endswith(b"\n\n"):
@@ -83,8 +87,10 @@ def parse_canonical_json(raw: bytes, *, maximum_bytes: int = MAX_RESOURCE_BYTES)
         )
     except ConfigValidationError:
         raise
-    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-        raise ConfigValidationError("invalid UTF-8 JSON") from exc
+    except UnicodeDecodeError as exc:
+        raise ConfigValidationError("invalid UTF-8 JSON", code="RESOURCE_UTF8_INVALID") from exc
+    except json.JSONDecodeError as exc:
+        raise ConfigValidationError("invalid JSON") from exc
     if canonical_json_bytes(value) != raw:
         raise ConfigValidationError("JSON bytes are not canonical")
     return value
