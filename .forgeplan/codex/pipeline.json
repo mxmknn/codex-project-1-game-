@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "depth": "standard",
+  "route": "1",
+  "phase": "build",
+  "dev_unlocked": true,
+  "brief_id": "NOTE-001",
+  "prd_id": "PRD-001",
+  "rfc_id": "RFC-003",
+  "started_at": "2026-08-02T10:54:58.303018+00:00",
+  "updated_at": "2026-08-02T11:29:08.635000+00:00"
+}

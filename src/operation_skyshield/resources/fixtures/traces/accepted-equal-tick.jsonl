@@ -1,0 +1,7 @@
+{"v":1,"type":"trace_header","trace_id":"equal-tick-v1","session_count":1}
+{"v":1,"type":"command","session_index":0,"tick":-1,"ordinal":0,"kind":"ENTER_DOWN"}
+{"v":1,"type":"command","session_index":0,"tick":0,"ordinal":0,"kind":"LEFT_DOWN"}
+{"v":1,"type":"command","session_index":0,"tick":0,"ordinal":1,"kind":"FIRE_DOWN"}
+{"v":1,"type":"command","session_index":0,"tick":1,"ordinal":0,"kind":"LEFT_UP"}
+{"v":1,"type":"command","session_index":0,"tick":1,"ordinal":1,"kind":"FIRE_UP"}
+{"v":1,"type":"command","session_index":0,"tick":2,"ordinal":0,"kind":"ESC_DOWN"}

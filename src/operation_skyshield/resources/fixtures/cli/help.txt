@@ -1,0 +1,18 @@
+usage: operation-skyshield [--interactive | --headless] [--config PATH] [--directions PATH] [--release-manifest PATH] [--gameplay-output DEST] [--diagnostic-summary DEST] [--overwrite] [--trace PATH --ticks T]
+
+A deterministic fixed-step artillery defense game.
+
+options:
+  --interactive            run the 800x600 Pygame window (default)
+  --headless               replay a canonical trace without Pygame
+  --config PATH            canonical config-v1 JSON file
+  --directions PATH        canonical directions-q30 JSON file
+  --release-manifest PATH  canonical release-v1 manifest file
+  --gameplay-output DEST   gameplay JSONL destination; '-' is stdout
+  --diagnostic-summary DEST
+                           diagnostic-summary JSONL destination; '-' is stdout
+  --overwrite              replace existing regular-file destinations
+  --trace PATH             canonical trace-v1 JSONL file (headless only)
+  --ticks T                maximum PLAYING calls, 0..72000000 (headless only)
+  --help                   show this help and exit
+  --version                show version and exit

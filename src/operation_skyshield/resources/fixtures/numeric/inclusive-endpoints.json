@@ -1,0 +1,1 @@
+{"vectors":[{"mapped_lower":384,"mapped_upper":480,"range":[384,480],"raw_lower":97,"raw_upper":96,"threshold":35},{"mapped_lower":160,"mapped_upper":640,"range":[160,640],"raw_lower":481,"raw_upper":480,"threshold":451},{"mapped_lower":1200,"mapped_upper":1920,"range":[1200,1920],"raw_lower":721,"raw_upper":720,"threshold":578}]}

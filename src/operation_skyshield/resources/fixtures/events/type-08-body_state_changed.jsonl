@@ -1,0 +1,1 @@
+{"v":1,"tick":10,"phase":4,"ordinal":0,"type":"body_state_changed","entity_seq":3,"target_seq":null,"payload":{"from":"FREE_FALL","reason":"CANOPY_OPEN","session_index":0,"to":"CANOPY_DESCENT"}}
